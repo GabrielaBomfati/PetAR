@@ -178,12 +178,52 @@ class CameraFragment : Fragment() {
             localizacaoController.conectar(
                 parent,
                 sharedViewModel.pontuacao,
-                sharedViewModel.visitaLocalizacao,
-                sharedViewModel::registrarEncontro
-            )
+                sharedViewModel.visitaLocalizacao
+            ) { arquivo ->
 
+                val pontosAntes = sharedViewModel.pontuacao.value ?: 0
+
+                sharedViewModel.registrarEncontro(arquivo)
+
+                val pontosDepois = sharedViewModel.pontuacao.value ?: 0
+
+                val pontosGanhos = pontosDepois - pontosAntes
+
+                mostrarMensagemEncontro(arquivo, pontosGanhos)
+            }
             placeButton?.bringToFront()
         }
+    }
+    private fun mostrarMensagemEncontro(
+        arquivo: String,
+        pontosGanhos: Int
+    ) {
+        val nomeAnimal = when (arquivo) {
+            "gato_g.glb" -> "🐱 Gato"
+            "golden.glb" -> "🐕 Golden"
+            "cachorro_g.glb" -> "🐶 Cachorro"
+            else -> return
+        }
+
+        val titulo = if (pontosGanhos > 0) {
+            "Novo animal encontrado!"
+        } else {
+            "Animal já encontrado!"
+        }
+
+        val mensagem = if (pontosGanhos > 0) {
+            "$nomeAnimal\n\n+$pontosGanhos pontos!"
+        } else {
+            "$nomeAnimal\n\nVocê já encontrou este animal."
+        }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(titulo)
+            .setMessage(mensagem)
+            .setPositiveButton("Continuar") { dialog, _ ->
+                dialog.dismiss()
+            }
+            .show()
     }
 
     private fun mostrarDialogoEscolherPet() {
@@ -191,7 +231,6 @@ class CameraFragment : Fragment() {
             "gato_g.glb" to "🐱 Gato",
             "golden.glb" to "🐕 Golden",
             "cachorro_g.glb" to "🐶 Cachorro",
-            "neutrofilo.glb" to "🔬 Neutrófilo"
         ).filter { (arquivo, _) -> modelLocation(arquivo) != null }
         AlertDialog.Builder(requireContext())
             .setTitle("Escolher Pet")
@@ -210,7 +249,12 @@ class CameraFragment : Fragment() {
         }
         val context = requireContext()
         captureSound?.release()
-        captureSound = MediaPlayer.create(context, R.raw.latido_captura)?.apply {
+        val som = when (fileName) {
+            "gato_g.glb" -> R.raw.miado_captura
+            else -> R.raw.latido_captura
+        }
+
+        captureSound = MediaPlayer.create(context, som)?.apply {
             setOnCompletionListener { player ->
                 if (captureSound === player) {
                     captureSound = null
@@ -732,16 +776,27 @@ class CameraFragment : Fragment() {
 
                 val node = ModelNode(
                     modelInstance = instance,
-                    scaleToUnits = if (isAr) 0.5f else 1.5f,
+
+                    scaleToUnits = when {
+                        fileName == "cachorro_g.glb" -> null
+                        isAr -> 0.5f
+                        else -> 1.5f
+                    },
+
                     centerOrigin = Position(0f, 0f, 0f)
                 )
 
-                node.isEditable = true
-                node.onSingleTapConfirmed = {
-                    confirmarToqueNoPet(fileName)
-                    true
+                if (fileName == "cachorro_g.glb") {
+                    node.scale = Position(0.5f, 0.5f, 0.5f)
+
+                    node.position = if (isAr) {
+                        Position(0f, 0.3f, 0f)
+                    } else {
+                        Position(0f, 0f, 0f)
+                    }
                 }
                 modelNode = node
+
 
                 if (!isAr) {
                     scene.addChildNode(node)

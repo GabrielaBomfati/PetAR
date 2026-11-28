@@ -12,9 +12,12 @@ class SharedModelViewModel : ViewModel() {
     private val _pontuacao = MutableLiveData(0)
     val pontuacao: LiveData<Int> = _pontuacao
     private val pontuacaoPartida = PontuacaoPartida { _pontuacao.value = it }
+    val jogoEncerrado: Boolean
+        get() = pontuacaoPartida.encerrada
     internal val visitaLocalizacao = EstadoVisita()
     internal var mapRound: MapRound? = null
         private set
+
 
     fun selectModel(modelPath: String) {
         selectedModel.value = modelPath

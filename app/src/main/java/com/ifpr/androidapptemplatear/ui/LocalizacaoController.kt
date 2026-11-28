@@ -156,7 +156,11 @@ class LocalizacaoController(
         modelos = runCatching {
             context.assets.list("")
                 ?.filter { arquivo ->
-                    arquivo.endsWith(".glb", ignoreCase = true)
+                    arquivo in listOf(
+                        "gato_g.glb",
+                        "golden.glb",
+                        "cachorro_g.glb"
+                    )
                 }
                 ?.sorted()
                 ?: emptyList()

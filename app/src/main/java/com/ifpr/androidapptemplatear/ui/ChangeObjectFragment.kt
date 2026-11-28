@@ -336,7 +336,7 @@ class ChangeObjectFragment : Fragment() {
                         }
                     }
                     if (captured) {
-                        tocarSomCaptura()
+                        tocarSomCaptura(pet.type)
                         exibirAnimacaoCaptura(views, pet.type)
                     }
                 }
@@ -345,15 +345,25 @@ class ChangeObjectFragment : Fragment() {
             .start()
     }
 
-    private fun tocarSomCaptura() {
+    private fun tocarSomCaptura(pet: PetType) {
         try {
             mediaPlayer?.release()
-            mediaPlayer = MediaPlayer.create(requireContext(), R.raw.latido_captura)
+
+            val som = when (pet) {
+                PetType.CAT -> R.raw.miado_captura
+                PetType.GOLDEN -> R.raw.latido_captura
+                PetType.DOG -> R.raw.latido_captura
+            }
+
+            mediaPlayer = MediaPlayer.create(requireContext(), som)
+
             mediaPlayer?.setOnCompletionListener { mp ->
                 if (mediaPlayer === mp) mediaPlayer = null
                 mp.release()
             }
+
             mediaPlayer?.start()
+
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -425,4 +435,4 @@ class ChangeObjectFragment : Fragment() {
     private companion object {
         const val PET_APPROACH_CHANCE = 0.4
     }
-}
+}
